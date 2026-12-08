@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carry · Minimal starter</title>
+  <style>
+    body{font:1rem/1.55 system-ui,sans-serif;margin:0;padding:24px;background:#f2f0fc;color:#242142}
+    main{width:min(760px,100%);margin:auto}button{font:inherit;cursor:pointer;padding:.4em .75em}
+    button:focus-visible,a:focus-visible{outline:3px solid #6844bc;outline-offset:3px}
+    .layout{display:grid;grid-template-columns: minmax(0,2fr) minmax(0,1fr);gap:1rem}
+    section,aside{background:white;padding:1rem;border:1px solid #dad4ed;border-radius:12px;margin-bottom:1rem}
+    h2{margin:0 0 .5rem}ul{padding-inline-start:1.2em}
+    @media(max-width:580px){.layout{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <a href="index.html">Full demo</a>
+  <h1>Carry: minimal starter</h1>
+  <p>Save an item from each section, then build a single My Space view. These labels and amounts are sample data.</p>
+  <div class="layout">
+    <div>
+      <section><h2>Inventory</h2><button type="button" data-card="inventory:stock" aria-pressed="false">Stock on hand · 84 units</button></section>
+      <section><h2>Shipping</h2><button type="button" data-card="shipping:dispatch" aria-pressed="false">Orders dispatched · 16 orders</button></section>
+    </div>
+    <aside aria-labelledby="tray-heading">
+      <h2 id="tray-heading">Carry tray</h2><ul id="queue"></ul>
+      <button type="button" id="build">Build My Space</button>
+    </aside>
+  </div>
+  <section aria-labelledby="my-space"><h2 id="my-space">My Space</h2><ul id="board"></ul></section>
+  <button type="button" id="reset">Reset starter</button><p role="status" id="status"></p>
+</main>
+<script src="carry-state.js"></script>
+<script>
+  const cards = [...document.querySelectorAll('[data-card]')];
+  const labels = new Map(cards.map(button => [button.dataset.card, button.textContent]));
+  const carry = createCarryState({key:'carry-minimal-starter-v1', isValid:id => labels.has(id)});
+  const byId = id => document.getElementById(id);
+  function announce(text) { byId('status').textContent = text; }
+  function renderList(target, ids) {
+    target.replaceChildren(...(ids.length ? ids : [null]).map(id => {
+      const item = document.createElement('li');
+      item.textContent = id ? labels.get(id) : 'Nothing here yet.';
+      return item;
+    }));
+  }
+  function render() {
+    for (const button of cards) {
+      button.setAttribute('aria-pressed', String(carry.queue.includes(button.dataset.card)));
+      button.disabled = carry.board.includes(button.dataset.card);
+    }
+    renderList(byId('queue'), carry.queue);
+    renderList(byId('board'), carry.board);
+    byId('build').disabled = !carry.queue.length;
+  }
+  for (const button of cards) button.addEventListener('click', () => {
+    const added = carry.toggle(button.dataset.card);
+    render(); announce(added ? 'Card saved to the tray.' : 'Card removed from the tray.');
+  });
+  byId('build').addEventListener('click', () => {
+    const count = carry.build(); render();
+    byId('my-space').setAttribute('tabindex', '-1'); byId('my-space').focus();
+    announce(count + (count === 1 ? ' card added.' : ' cards added.'));
+  });
+  byId('reset').addEventListener('click', () => { carry.reset(); render(); announce('Starter reset.'); });
+  render();
+</script>
+</body>
+</html>
